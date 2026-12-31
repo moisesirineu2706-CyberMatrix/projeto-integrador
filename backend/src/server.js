@@ -130,6 +130,41 @@ app.delete('/api/associacoes/:produtoId/:fornecedorId', asyncRoute((req, res) =>
   res.status(204).send();
 }));
 
+// ESTOQUE — saldo calculado a partir das entradas e saídas.
+const saldosSQL = `
+  SELECT p.id AS produto_id, p.nome,
+    COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.quantidade ELSE 0 END), 0) AS entradas,
+    COALESCE(SUM(CASE WHEN m.tipo = 'saida' THEN m.quantidade ELSE 0 END), 0) AS saidas,
+    COALESCE(SUM(CASE WHEN m.tipo = 'entrada' THEN m.quantidade ELSE -m.quantidade END), 0) AS saldo
+  FROM produtos p LEFT JOIN movimentacoes m ON m.produto_id = p.id
+`;
+app.get('/api/estoque/resumo', asyncRoute((req, res) => {
+  res.json(db.prepare(saldosSQL + ' GROUP BY p.id ORDER BY p.nome').all());
+}));
+
+const registrarMovimentacao = db.transaction((produtoId, tipo, quantidade) => {
+  if (!db.prepare('SELECT id FROM produtos WHERE id = ?').get(produtoId)) {
+    return { status: 404, erro: 'Produto não encontrado.' };
+  }
+  const saldo = db.prepare(saldosSQL + ' WHERE p.id = ? GROUP BY p.id').get(produtoId).saldo;
+  if (tipo === 'saida' && quantidade > saldo) {
+    return { status: 409, erro: 'Saldo insuficiente para esta saída.' };
+  }
+  const result = db.prepare('INSERT INTO movimentacoes (produto_id, tipo, quantidade) VALUES (?, ?, ?)')
+    .run(produtoId, tipo, quantidade);
+  return { status: 201, item: db.prepare('SELECT * FROM movimentacoes WHERE id = ?').get(result.lastInsertRowid) };
+});
+app.post('/api/movimentacoes', asyncRoute((req, res) => {
+  const { produto_id, tipo, quantidade } = req.body || {};
+  if (!Number.isSafeInteger(produto_id) || produto_id < 1 ||
+      !['entrada', 'saida'].includes(tipo) || !Number.isSafeInteger(quantidade) || quantidade < 1) {
+    return res.status(400).json({ erro: 'Informe produto_id positivo, tipo entrada ou saida e quantidade inteira positiva.' });
+  }
+  const resultado = registrarMovimentacao(produto_id, tipo, quantidade);
+  if (resultado.erro) return res.status(resultado.status).json({ erro: resultado.erro });
+  res.status(201).json(resultado.item);
+}));
+
 app.use((req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 app.use((error, req, res, next) => {
   console.error(error);

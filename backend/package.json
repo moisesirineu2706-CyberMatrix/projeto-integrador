@@ -5,7 +5,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "test:estoque": "node tests/estoque.cjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.8.1",

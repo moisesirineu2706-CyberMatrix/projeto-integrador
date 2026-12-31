@@ -131,3 +131,17 @@ git push -u origin main
 ## Observações
 - Este projeto é uma implementação funcional dos requisitos descritos no material de apoio; nomes de campos e rotas foram definidos para tornar a API consistente.
 - O SQLite é adequado para desenvolvimento e demonstração acadêmica. Para produção, avalie autenticação, autorização, logs, backups e um banco gerenciado.
+# Novos serviços de estoque
+
+O sistema registra entradas e saídas por produto e calcula os saldos.
+Na interface, abra a aba Estoque após cadastrar um produto.
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| POST | /api/movimentacoes | Registrar entrada ou saída |
+| GET | /api/estoque/resumo | Consultar entradas, saídas e saldo por produto |
+
+Para registrar, envie JSON com `produto_id` (ID existente), `tipo` (entrada ou saida) e `quantidade` (inteiro positivo). Uma saída maior que o saldo retorna 409. Produtos sem movimentação começam com saldo zero.
+
+Para executar o teste automatizado local, dentro de backend, use `npm run test:estoque`. O teste utiliza um banco temporário.
+

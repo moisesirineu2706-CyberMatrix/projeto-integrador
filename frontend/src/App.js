@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import api from './services/api';
+import Estoque from './Estoque';
 
 const money = (value) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const emptyProduct = { nome: '', descricao: '', preco: '', codigo_barras: '' };
@@ -81,8 +82,10 @@ function App() {
         <button className={tab === 'produtos' ? 'active' : ''} onClick={() => { setTab('produtos'); setSearch(''); }}>Produtos</button>
         <button className={tab === 'fornecedores' ? 'active' : ''} onClick={() => { setTab('fornecedores'); setSearch(''); }}>Fornecedores</button>
         <button className={tab === 'associacoes' ? 'active' : ''} onClick={() => { setTab('associacoes'); setSearch(''); }}>Produto / Fornecedor</button>
+        <button className={tab === 'estoque' ? 'active' : ''} onClick={() => { setTab('estoque'); setSearch(''); }}>Estoque</button>
       </nav>
 
+      {tab === 'estoque' && <Estoque produtos={produtos}/>}
       {tab === 'produtos' && <section className="content-grid">
         <form className="panel form-panel" onSubmit={saveProduct}>
           <div className="panel-heading"><div><p className="eyebrow">CATÁLOGO</p><h3>{editingProduct ? 'Editar produto' : 'Novo produto'}</h3></div><span className="step-number">01</span></div>
